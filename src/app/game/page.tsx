@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AURELIAN, QUEUE, correct, opens, score, type Person, type Weights } from "./logic";
@@ -184,23 +184,33 @@ function Slider({ label, value, onChange }: { label: string; value: number; onCh
   );
 }
 
-function Puzzle({ onDone, music }: { onDone: () => void; music: RefObject<HTMLAudioElement | null> }) {
+function Puzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; muted: boolean; setMusicPaused: (p: boolean) => void; }) {
   const [w, setW] = useState<Weights>(AURELIAN);
   const [sel, setSel] = useState<Person>(QUEUE[0]);
+  const [showHint, setShowHint] = useState(false);
   const got = correct(w, QUEUE);
   const solved = got === QUEUE.length;
   const z = score(w, sel.x, sel.y);
-  const set = (k: keyof Weights) => (v: number) => setW({ ...w, [k]: v });
+  const set = (k: keyof Weights) => (v: number) => {
+    setW({ ...w, [k]: v });
+    setShowHint(false);
+  };
 
   useEffect(() => {
-    if (!solved) { music.current?.play().catch(() => {}); return; } // resume if the solution gets broken again
-    music.current?.pause(); // don't layer the sting over the puzzle theme
-    const sting = new Audio("/game/audio/sting-solved.mp3"); // Lyria clips are 30s; keep only the swell
-    sting.muted = music.current?.muted ?? false;
+    if (solved) return;
+    const t = setTimeout(() => setShowHint(true), 45000);
+    return () => clearTimeout(t);
+  }, [w, sel, solved]);
+
+  useEffect(() => {
+    if (!solved) { setMusicPaused(false); return; }
+    setMusicPaused(true);
+    const sting = new Audio("/game/audio/sting-solved.mp3");
+    sting.muted = muted;
     sting.play().catch(() => {});
     const t = setTimeout(() => sting.pause(), 5000);
     return () => { clearTimeout(t); sting.pause(); };
-  }, [solved, music]);
+  }, [solved, muted, setMusicPaused]);
 
   return (
     <div className="relative h-full w-full overflow-y-auto">
@@ -208,10 +218,13 @@ function Puzzle({ onDone, music }: { onDone: () => void; music: RefObject<HTMLAu
       <div className="relative mx-auto flex max-w-6xl flex-col gap-5 p-5 md:p-8">
         <header className="flex items-center gap-4">
           <Portrait id="mara-neutral" label="Mara" className="h-12 w-12 rounded-full text-lg ring-1 ring-teal-400/50" />
-          <p className="flex-1 text-slate-200">
-            {solved ? "“That's it. Everyone's where they should be. Open it up.”" : "“Move the sliders. My regulars should get through, the inspectors shouldn't. Tap anyone to see their numbers.”"}
-          </p>
-          <span className={`font-mono text-2xl tabular-nums ${solved ? "text-teal-300" : "text-slate-100"}`}>{got}/{QUEUE.length}</span>
+          <div className="flex-1">
+            <p className="text-slate-200">
+              {solved ? "“That's it. Everyone's where they should be. Open it up.”" : "“Move the sliders. My regulars should get through, the inspectors shouldn't. Tap anyone to see their numbers.”"}
+            </p>
+            {showHint && !solved && <p className="mt-1 text-sm italic text-fuchsia-300">“Their threat score. Do you actually trust it?”</p>}
+          </div>
+          <span className={`font-mono text-2xl tabular-nums ${solved ? "text-teal-300" : "text-slate-100"}`}>Gate fixed: {got}/{QUEUE.length}</span>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[220px_auto_1fr]">
@@ -235,8 +248,8 @@ function Puzzle({ onDone, music }: { onDone: () => void; music: RefObject<HTMLAu
           </ul>
 
           {/* decision map */}
-          <figure className="flex flex-col gap-1">
-            <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} className="rounded-lg border border-slate-700 bg-black/60" role="img"
+          <figure className={`flex flex-col gap-1 overflow-x-auto rounded-lg p-1 transition-all duration-700 ${solved ? "bg-emerald-500/20 shadow-[0_0_30px_rgba(16,185,129,0.35)]" : ""}`}>
+            <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} className="min-w-[300px] rounded-lg border border-slate-700 bg-black/60" role="img"
               aria-label={`${got} of ${QUEUE.length} people handled correctly`}>
               {Array.from({ length: CELLS * CELLS }, (_, i) => {
                 const cx = (i % CELLS + 0.5) / CELLS, cy = (Math.floor(i / CELLS) + 0.5) / CELLS;
@@ -274,10 +287,9 @@ function Puzzle({ onDone, music }: { onDone: () => void; music: RefObject<HTMLAu
               <div className="flex flex-col gap-1 font-mono text-sm">
                 <span className="text-slate-400">{sel.name} · ID card {sel.x} · threat score {sel.y}</span>
                 <span className="font-sans italic text-slate-200">“{sel.line}”</span>
-                <span className="mt-1 text-slate-100">score = {f(w.w1)}×{sel.x} + {f(w.w2)}×{sel.y} + {f(w.b)} = <strong>{f(z)}</strong></span>
+                <span className="mt-1 text-slate-100">z = {f(w.w1)}·{sel.x} + {f(w.w2)}·{sel.y} + {f(w.b)} = <strong>{f(z)}</strong> → {z > 0 ? "OPEN" : "STOP"}</span>
                 <span className={z > 0 ? "text-emerald-400" : "text-rose-400"}>
-                  {z > 0 ? "above zero → gate opens" : "zero or below → gate stays shut"}
-                  {(z > 0) !== sel.allow && <span className="text-slate-400"> · {sel.allow ? "but they should get through" : "but they should be stopped"}</span>}
+                  {(z > 0) === sel.allow ? "correct" : <span className="text-rose-300">(wrong) {sel.allow ? "they should get through" : "they should be stopped"}</span>}
                 </span>
               </div>
             </div>
@@ -296,21 +308,21 @@ function Puzzle({ onDone, music }: { onDone: () => void; music: RefObject<HTMLAu
 
 // ---------- chapter 1 records puzzle ----------
 
-function RecordsPuzzle({ onDone, music }: { onDone: () => void; music: RefObject<HTMLAudioElement | null> }) {
+function RecordsPuzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; muted: boolean; setMusicPaused: (p: boolean) => void; }) {
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
   const solved = isSolved(verdicts);
   const got = correctCount(verdicts);
   const patterns = learnedPatterns(verdicts);
 
   useEffect(() => {
-    if (!solved) { music.current?.play().catch(() => {}); return; }
-    music.current?.pause();
+    if (!solved) { setMusicPaused(false); return; }
+    setMusicPaused(true);
     const sting = new Audio("/game/audio/sting-solved.mp3");
-    sting.muted = music.current?.muted ?? false;
+    sting.muted = muted;
     sting.play().catch(() => {});
     const t = setTimeout(() => sting.pause(), 5000);
     return () => { clearTimeout(t); sting.pause(); };
-  }, [solved, music]);
+  }, [solved, muted, setMusicPaused]);
 
   const toggle = (id: string) => {
     setVerdicts(v => ({ ...v, [id]: v[id] === "remove" ? "keep" : "remove" }));
@@ -402,20 +414,77 @@ const MUSIC: Partial<Record<Phase, string>> = {
   "ch1-outro": CH1_OUTRO.music,
 };
 
-export default function GamePage() {
-  const [phase, setPhase] = useState<Phase>("title");
-  const [muted, setMuted] = useState(false);
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const track = MUSIC[phase];
+const FADE_MS = 1200;
+
+function useGameAudio(muted: boolean, track: string | undefined, paused: boolean) {
+  const active = useRef<HTMLAudioElement[]>([]);
 
   useEffect(() => {
-    if (!track) { audio.current?.pause(); return; }
-    const src = `/game/audio/${track}.mp3`;
-    if (!audio.current) { audio.current = new Audio(); audio.current.loop = true; }
-    if (!audio.current.src.endsWith(src)) { audio.current.src = src; audio.current.play().catch(() => {}); }
-  }, [track]);
+    // Apply mute toggle to currently playing tracks without restarting them.
+    for (const el of active.current) el.muted = muted;
 
-  useEffect(() => { if (audio.current) audio.current.muted = muted; }, [muted]);
+    if (!track || paused) {
+      for (const el of active.current) {
+        const start = el.volume;
+        const t0 = performance.now();
+        const fade = (now: number) => {
+          const p = Math.min(1, (now - t0) / FADE_MS);
+          el.volume = start * (1 - p);
+          if (p < 1) requestAnimationFrame(fade);
+          else { el.pause(); el.src = ""; }
+        };
+        requestAnimationFrame(fade);
+      }
+      active.current = [];
+      return;
+    }
+
+    const src = `/game/audio/${track}.mp3`;
+    if (active.current[0]?.src.endsWith(src)) return; // already playing this track
+
+    for (const el of active.current) {
+      const start = el.volume;
+      const t0 = performance.now();
+      const fade = (now: number) => {
+        const p = Math.min(1, (now - t0) / FADE_MS);
+        el.volume = start * (1 - p);
+        if (p < 1) requestAnimationFrame(fade);
+        else { el.pause(); el.src = ""; }
+      };
+      requestAnimationFrame(fade);
+    }
+
+    const next = new Audio(src);
+    next.loop = true;
+    next.muted = muted;
+    next.volume = 0;
+    next.play().catch(() => {});
+    active.current = [next];
+    const t0 = performance.now();
+    const fadeIn = (now: number) => {
+      const p = Math.min(1, (now - t0) / FADE_MS);
+      next.volume = p;
+      if (p < 1) requestAnimationFrame(fadeIn);
+    };
+    requestAnimationFrame(fadeIn);
+    return () => { next.pause(); next.src = ""; };
+  }, [muted, track, paused]);
+}
+
+export default function GamePage() {
+  const [phase, setPhase] = useState<Phase>("title");
+  const [muted, setMuted] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("rebuild-muted") === "true";
+  });
+  const [musicPaused, setMusicPaused] = useState(false);
+  const track = MUSIC[phase];
+
+  useGameAudio(muted, track, musicPaused);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") window.localStorage.setItem("rebuild-muted", String(muted));
+  }, [muted]);
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-black text-slate-100">
@@ -432,7 +501,7 @@ export default function GamePage() {
         </div>
       )}
       {phase === "intro" && <ScenePlayer scene={INTRO} onDone={() => setPhase("puzzle")} />}
-      {phase === "puzzle" && <Puzzle music={audio} onDone={() => setPhase("outro")} />}
+      {phase === "puzzle" && <Puzzle muted={muted} setMusicPaused={setMusicPaused} onDone={() => setPhase("outro")} />}
       {phase === "outro" && <ScenePlayer scene={OUTRO} onDone={() => setPhase("end")} />}
       {phase === "end" && (
         <div className="relative flex h-full flex-col items-center justify-center gap-4 text-center">
@@ -444,7 +513,7 @@ export default function GamePage() {
         </div>
       )}
       {phase === "ch1-intro" && <ScenePlayer scene={CH1_INTRO} onDone={() => setPhase("ch1-puzzle")} />}
-      {phase === "ch1-puzzle" && <RecordsPuzzle music={audio} onDone={() => setPhase("ch1-outro")} />}
+      {phase === "ch1-puzzle" && <RecordsPuzzle muted={muted} setMusicPaused={setMusicPaused} onDone={() => setPhase("ch1-outro")} />}
       {phase === "ch1-outro" && <ScenePlayer scene={CH1_OUTRO} onDone={() => setPhase("ch1-end")} />}
       {phase === "ch1-end" && (
         <div className="relative flex h-full flex-col items-center justify-center gap-4 text-center">
