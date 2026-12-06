@@ -101,7 +101,7 @@ function DialogueBox({ line, onNext }: { line: Line; onNext: () => void }) {
 
 function Actor({ line, side, speaking }: { line: Line; side: "left" | "right"; speaking: boolean }) {
   return (
-    <div className={`absolute bottom-0 h-[78vh] max-w-[46vw] transition-[filter,opacity] duration-300 [aspect-ratio:3/4]
+    <div className={`absolute bottom-0 h-[78vh] max-w-[46vw] portrait:bottom-[25vh] portrait:h-[52vh] portrait:max-w-[48vw] portrait:[mask-image:linear-gradient(to_top,transparent,black_15%)] transition-[filter,opacity] duration-300 [aspect-ratio:3/4]
       ${side === "left" ? "left-[1vw] -scale-x-100" : "right-[1vw]"}
       ${speaking ? "" : "brightness-[0.4] saturate-50"}`}>
       <Portrait key={line.face} id={line.face!} label={NAMES[line.who]}
