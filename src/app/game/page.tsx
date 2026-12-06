@@ -12,6 +12,8 @@ type Phase = "title" | "intro" | "puzzle" | "outro" | "end" | "ch1-intro" | "ch1
 
 const art = (id: string) => `/game/art/${id}.png`;
 const f = (n: number) => (n < 0 ? "−" : "") + Math.abs(n).toFixed(2);
+// signed term for the math card: "+ 0.50" / "− 0.50", never "+ −0.50"
+const term = (n: number) => (n < 0 ? "− " : "+ ") + Math.abs(n).toFixed(2);
 
 // ---------- shared pieces ----------
 
@@ -209,7 +211,7 @@ function Puzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; muted: 
     sting.muted = muted;
     sting.play().catch(() => {});
     const t = setTimeout(() => sting.pause(), 5000);
-    return () => { clearTimeout(t); sting.pause(); };
+    return () => { clearTimeout(t); sting.pause(); setMusicPaused(false); };
   }, [solved, muted, setMusicPaused]);
 
   return (
@@ -287,7 +289,7 @@ function Puzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; muted: 
               <div className="flex flex-col gap-1 font-mono text-sm">
                 <span className="text-slate-400">{sel.name} · ID card {sel.x} · threat score {sel.y}</span>
                 <span className="font-sans italic text-slate-200">“{sel.line}”</span>
-                <span className="mt-1 text-slate-100">z = {f(w.w1)}·{sel.x} + {f(w.w2)}·{sel.y} + {f(w.b)} = <strong>{f(z)}</strong> → {z > 0 ? "OPEN" : "STOP"}</span>
+                <span className="mt-1 text-slate-100">z = {f(w.w1)}·{sel.x} {term(w.w2)}·{sel.y} {term(w.b)} = <strong>{f(z)}</strong> → {z > 0 ? "OPEN" : "STOP"}</span>
                 <span className={z > 0 ? "text-emerald-400" : "text-rose-400"}>
                   {(z > 0) === sel.allow ? "correct" : <span className="text-rose-300">(wrong) {sel.allow ? "they should get through" : "they should be stopped"}</span>}
                 </span>
@@ -321,7 +323,7 @@ function RecordsPuzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; 
     sting.muted = muted;
     sting.play().catch(() => {});
     const t = setTimeout(() => sting.pause(), 5000);
-    return () => { clearTimeout(t); sting.pause(); };
+    return () => { clearTimeout(t); sting.pause(); setMusicPaused(false); };
   }, [solved, muted, setMusicPaused]);
 
   const toggle = (id: string) => {
@@ -419,10 +421,18 @@ const FADE_MS = 1200;
 function useGameAudio(muted: boolean, track: string | undefined, paused: boolean) {
   const active = useRef<HTMLAudioElement[]>([]);
 
-  useEffect(() => {
-    // Apply mute toggle to currently playing tracks without restarting them.
-    for (const el of active.current) el.muted = muted;
+  const mutedRef = useRef(muted);
 
+  // Mute toggles apply in place; they must not rerun the track effect (that restarted the song).
+  useEffect(() => {
+    mutedRef.current = muted;
+    for (const el of active.current) el.muted = muted;
+  }, [muted]);
+
+  // Stop everything only when the game unmounts; per-run cleanup would cut the crossfade.
+  useEffect(() => () => { for (const el of active.current) { el.pause(); el.src = ""; } }, []);
+
+  useEffect(() => {
     if (!track || paused) {
       for (const el of active.current) {
         const start = el.volume;
@@ -456,7 +466,7 @@ function useGameAudio(muted: boolean, track: string | undefined, paused: boolean
 
     const next = new Audio(src);
     next.loop = true;
-    next.muted = muted;
+    next.muted = mutedRef.current;
     next.volume = 0;
     next.play().catch(() => {});
     active.current = [next];
@@ -467,8 +477,7 @@ function useGameAudio(muted: boolean, track: string | undefined, paused: boolean
       if (p < 1) requestAnimationFrame(fadeIn);
     };
     requestAnimationFrame(fadeIn);
-    return () => { next.pause(); next.src = ""; };
-  }, [muted, track, paused]);
+  }, [track, paused]);
 }
 
 export default function GamePage() {
