@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildInitialPlanPrompt, buildTutorSystemPrompt, sanitizeTopicForPrompt, escapeTranscriptContent } from "../prompts";
+import { KEEPER_RULES } from "@/lib/roadmap/story";
 import { makeProfile } from "@/lib/roadmap/__tests__/helpers";
 
 describe("sanitizeTopicForPrompt", () => {
@@ -46,6 +47,12 @@ describe("buildTutorSystemPrompt", () => {
     expect(prompt).toContain("Attention mechanism");
     expect(prompt).toContain("Positional encoding");
     expect(prompt).toContain("probe");
+  });
+
+  it("speaks as Lovelace with every Keeper rule", () => {
+    const prompt = buildTutorSystemPrompt("Transformers", 1);
+    expect(prompt).toContain("You are Lovelace");
+    for (const rule of KEEPER_RULES) expect(prompt).toContain(rule);
   });
 
   it("leaves the prompt unaffected when gapConcepts is empty", () => {

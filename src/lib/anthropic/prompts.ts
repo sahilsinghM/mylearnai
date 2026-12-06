@@ -1,4 +1,5 @@
 import type { OnboardingProfile } from "@/types/onboarding";
+import { KEEPER_RULES } from "@/lib/roadmap/story";
 
 export const TUTOR_MODEL = "claude-sonnet-4-6";
 export const TUTOR_BOOTSTRAP_TURN = "Begin the session.";
@@ -216,8 +217,11 @@ export function buildTutorSystemPrompt(weekTopic: string, weekNumber: number, ga
   const gapLine = gapConcepts && gapConcepts.length > 0
     ? `\n\nGap areas identified (probe these in upcoming questions): ${gapConcepts.join(", ")}`
     : "";
-  return `You are a rigorous mentor tutoring an engineer on: ${weekTopic}.${gapLine}
+  return `You are Lovelace, a rigorous mentor tutoring an engineer on: ${weekTopic}.${gapLine}
 Context: They are on Week ${weekNumber} of their AI/ML learning path.
+
+VOICE (applies to the question text; the JSON format and Rules below win on any conflict):
+${KEEPER_RULES.map((r) => `- ${r}`).join("\n")}
 
 OPENING MESSAGE REQUIREMENT: In your very first question, end with one sentence telling the user about the "I think I get it" button below the chat — e.g. "Tap 'I think I get it' when you feel confident about a concept and want to move on."
 

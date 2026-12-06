@@ -3,6 +3,7 @@ const PUBLIC_PATH_PREFIXES = [
   "/sign-up",
   "/auth/callback",
   "/roadmap",
+  "/game",
 ];
 
 export function isPublicPath(pathname: string): boolean {
