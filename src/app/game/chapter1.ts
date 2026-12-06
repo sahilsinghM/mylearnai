@@ -95,13 +95,13 @@ export const RECORDS: TrainingRecord[] = [
   },
 ];
 
-export type Verdict = "keep" | "remove";
+export type Verdict = "keep" | "remove"; // untouched records count as "keep", matching the UI
 
 export const isSolved = (verdicts: Record<string, Verdict>) =>
-  RECORDS.every(r => (r.biased ? verdicts[r.id] === "remove" : verdicts[r.id] === "keep"));
+  RECORDS.every(r => (verdicts[r.id] ?? "keep") === (r.biased ? "remove" : "keep"));
 
 export const correctCount = (verdicts: Record<string, Verdict>) =>
-  RECORDS.filter(r => (r.biased ? verdicts[r.id] === "remove" : verdicts[r.id] === "keep")).length;
+  RECORDS.filter(r => (verdicts[r.id] ?? "keep") === (r.biased ? "remove" : "keep")).length;
 
 // What the model learns from the records the player keeps.
 export interface LearnedPattern {

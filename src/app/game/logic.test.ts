@@ -28,3 +28,9 @@ it("chapter 1 records: keeping a biased record leaves the puzzle unsolved", () =
   const verdicts = Object.fromEntries(RECORDS.map(r => [r.id, r.id === biased.id ? "keep" : (r.biased ? "remove" : "keep")])) as Record<string, Verdict>;
   expect(isSolved(verdicts)).toBe(false);
 });
+
+it("chapter 1 records: only removing the biased ones solves it (untouched = kept, as the UI shows)", () => {
+  const verdicts = Object.fromEntries(RECORDS.filter(r => r.biased).map(r => [r.id, "remove"])) as Record<string, Verdict>;
+  expect(isSolved(verdicts)).toBe(true);
+  expect(correctCount(verdicts)).toBe(RECORDS.length);
+});

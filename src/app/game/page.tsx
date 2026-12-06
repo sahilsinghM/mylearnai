@@ -438,7 +438,7 @@ function useGameAudio(muted: boolean, track: string | undefined, paused: boolean
         const start = el.volume;
         const t0 = performance.now();
         const fade = (now: number) => {
-          const p = Math.min(1, (now - t0) / FADE_MS);
+          const p = Math.min(1, Math.max(0, (now - t0) / FADE_MS)); // rAF time can precede t0
           el.volume = start * (1 - p);
           if (p < 1) requestAnimationFrame(fade);
           else { el.pause(); el.src = ""; }
@@ -456,7 +456,7 @@ function useGameAudio(muted: boolean, track: string | undefined, paused: boolean
       const start = el.volume;
       const t0 = performance.now();
       const fade = (now: number) => {
-        const p = Math.min(1, (now - t0) / FADE_MS);
+        const p = Math.min(1, Math.max(0, (now - t0) / FADE_MS)); // rAF time can precede t0
         el.volume = start * (1 - p);
         if (p < 1) requestAnimationFrame(fade);
         else { el.pause(); el.src = ""; }
@@ -472,7 +472,7 @@ function useGameAudio(muted: boolean, track: string | undefined, paused: boolean
     active.current = [next];
     const t0 = performance.now();
     const fadeIn = (now: number) => {
-      const p = Math.min(1, (now - t0) / FADE_MS);
+      const p = Math.min(1, Math.max(0, (now - t0) / FADE_MS)); // rAF time can precede t0
       next.volume = p;
       if (p < 1) requestAnimationFrame(fadeIn);
     };
