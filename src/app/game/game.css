@@ -1,0 +1,28 @@
+.game-rain {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    100deg,
+    transparent 0 22px,
+    rgb(180 220 255 / 0.07) 22px 23px
+  );
+  background-size: 240px 240px;
+  animation: game-rain 0.45s linear infinite;
+}
+
+@keyframes game-rain {
+  to { background-position: -40px 240px; }
+}
+
+.game-portrait-in {
+  animation: game-fade-in 0.35s ease-out;
+}
+
+@keyframes game-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-rain, .game-portrait-in { animation: none; }
+}
