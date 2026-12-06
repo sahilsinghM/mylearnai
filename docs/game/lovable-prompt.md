@@ -91,3 +91,10 @@ Dark only. Near-black background, muted UI, teal (#2dd4bf) and magenta (#e879f9)
 
 ## Code structure
 Keep the story data (scripts, people) in plain data files separate from components, so I can add chapters by editing data. Put the scoring function (`z = w1*x + w2*y + b`, opens if > 0) in its own small module.
+
+## Approved deviations (as built, PR #32)
+These were decided after this brief and supersede it. Reviews should not flag them.
+- **Intro and outro scripts were rewritten.** The lines above felt stiff, so they were replaced with more natural dialogue and narration cards. `src/app/game/script.ts` is the source of truth.
+- **Chapter 1 exists.** The end-of-prologue card offers both "Play again" and "Continue →", which leads to Chapter 1 (the records audit in `src/app/game/chapter1.ts`). It ends with its own "Play again" card.
+- **The title subtitle reads "Prologue · Ninth Street".**
+- **Mara names the perceptron during the prologue**, not only on the end card.

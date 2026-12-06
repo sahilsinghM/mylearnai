@@ -179,7 +179,7 @@ function Slider({ label, value, onChange }: { label: string; value: number; onCh
       <span className="text-sm text-slate-300">{label}</span>
       <span className="flex items-center gap-3">
         <input type="range" min={-2} max={2} step={0.05} value={value}
-          onChange={e => onChange(Number(e.target.value))} className="flex-1 accent-teal-400" />
+          onChange={e => onChange(Number(e.target.value))} className="h-8 flex-1 accent-teal-400" />
         <span className="w-14 text-right font-mono text-sm tabular-nums text-slate-100">{f(value)}</span>
       </span>
     </label>
@@ -218,15 +218,15 @@ function Puzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; muted: 
     <div className="relative h-full w-full overflow-y-auto">
       <Backdrop bg="bg-gate" dim={0.75} />
       <div className="relative mx-auto flex max-w-6xl flex-col gap-5 p-5 md:p-8">
-        <header className="flex items-center gap-4">
+        <header className="flex flex-wrap items-center gap-x-4 gap-y-2 pr-10">
           <Portrait id="mara-neutral" label="Mara" className="h-12 w-12 rounded-full text-lg ring-1 ring-teal-400/50" />
-          <div className="flex-1">
+          <div className="min-w-[14rem] flex-1">
             <p className="text-slate-200">
               {solved ? "“That's it. Everyone's where they should be. Open it up.”" : "“Move the sliders. My regulars should get through, the inspectors shouldn't. Tap anyone to see their numbers.”"}
             </p>
             {showHint && !solved && <p className="mt-1 text-sm italic text-fuchsia-300">“Their threat score. Do you actually trust it?”</p>}
           </div>
-          <span className={`font-mono text-2xl tabular-nums ${solved ? "text-teal-300" : "text-slate-100"}`}>Gate fixed: {got}/{QUEUE.length}</span>
+          <span className={`font-mono text-xl tabular-nums sm:text-2xl ${solved ? "text-teal-300" : "text-slate-100"}`}>Gate fixed: {got}/{QUEUE.length}</span>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[220px_auto_1fr]">
@@ -237,7 +237,8 @@ function Puzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; muted: 
               const ok = open === p.allow;
               return (
                 <li key={i}>
-                  <button onClick={() => setSel(p)}
+                  <button onClick={() => setSel(p)} aria-pressed={sel === p}
+                    aria-label={`${p.name}: gate says ${open ? "open" : "stop"}, ${ok ? "correct" : "wrong"}`}
                     className={`flex w-full items-center gap-2 rounded-md border px-2 py-1 text-left transition-all duration-700 ${sel === p ? "border-teal-400" : "border-slate-700"} ${solved && p.allow ? "translate-x-6 opacity-40" : ""} bg-black/50`}>
                     <Portrait id={p.face} label={p.name} className="h-8 w-8 shrink-0 rounded-full text-xs" />
                     <span className="flex-1 truncate text-xs text-slate-200">{p.name}</span>
@@ -272,16 +273,17 @@ function Puzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; muted: 
               })}
             </svg>
             <figcaption className="font-mono text-[10px] leading-4 text-slate-400">
-              ● regular (should pass) · ■ inspector (should be stopped)<br />filled = gate gets them right · hollow = wrong<br />→ ID card strength · ↑ threat score<br />green area = gate opens · red area = gate stays shut
+              ● should pass · ■ inspector, should be stopped · solid = gate gets them right<br />
+              green = gate opens · red = gate stays shut · → ID card · ↑ threat score
             </figcaption>
           </figure>
 
-          {/* controls + math */}
-          <div className="flex flex-col gap-5">
+          {/* controls + math (first on small screens: the instruction is "move the sliders") */}
+          <div className="order-first flex flex-col gap-5 lg:order-none">
             <div className="flex flex-col gap-3 rounded-lg border border-slate-700 bg-black/60 p-4">
               <Slider label="How much the ID card counts" value={w.w1} onChange={set("w1")} />
               <Slider label="How much the threat score counts" value={w.w2} onChange={set("w2")} />
-              <Slider label="Starting score (before anything is counted)" value={w.b} onChange={set("b")} />
+              <Slider label="Starting lean (below 0, the gate leans shut)" value={w.b} onChange={set("b")} />
             </div>
 
             <div className="flex gap-4 rounded-lg border border-slate-700 bg-black/60 p-4">
@@ -334,14 +336,14 @@ function RecordsPuzzle({ onDone, muted, setMusicPaused }: { onDone: () => void; 
     <div className="relative h-full w-full overflow-y-auto">
       <Backdrop bg="bg-booth" dim={0.75} />
       <div className="relative mx-auto flex max-w-6xl flex-col gap-5 p-5 md:p-8">
-        <header className="flex items-center gap-4">
+        <header className="flex flex-wrap items-center gap-x-4 gap-y-2 pr-10">
           <Portrait id="mara-neutral" label="Mara" className="h-12 w-12 rounded-full text-lg ring-1 ring-teal-400/50" />
-          <p className="flex-1 text-slate-200">
+          <p className="min-w-[14rem] flex-1 text-slate-200">
             {solved
               ? "“Clean data, clean model. Now we can see what it actually learned.”"
               : "“Read each record. Keep the fair ones. Remove anything that teaches the machine a grudge.”"}
           </p>
-          <span className={`font-mono text-2xl tabular-nums ${solved ? "text-teal-300" : "text-slate-100"}`}>{got}/{RECORDS.length}</span>
+          <span className={`font-mono text-xl tabular-nums sm:text-2xl ${solved ? "text-teal-300" : "text-slate-100"}`}>Records right: {got}/{RECORDS.length}</span>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -518,7 +520,10 @@ export default function GamePage() {
           <p className="relative font-mono text-sm uppercase tracking-[0.4em] text-slate-400">End of prologue</p>
           <h2 className="relative text-3xl">Chapter 1: The Threat Score</h2>
           <p className="relative max-w-md text-slate-400">What you just built has a name: a <span className="text-teal-300">perceptron</span>. It&apos;s the simplest building block of AI. Modern AI is millions of these, stacked together.</p>
-          <button onClick={() => setPhase("ch1-intro")} className="relative mt-4 rounded-md border border-teal-400/60 px-5 py-2 font-mono text-sm text-teal-200 hover:bg-teal-400/10">Continue →</button>
+          <div className="relative mt-4 flex gap-3">
+            <button onClick={() => setPhase("title")} className="rounded-md border border-slate-600 px-5 py-2 font-mono text-sm">Play again</button>
+            <button onClick={() => setPhase("ch1-intro")} className="rounded-md border border-teal-400/60 px-5 py-2 font-mono text-sm text-teal-200 hover:bg-teal-400/10">Continue →</button>
+          </div>
         </div>
       )}
       {phase === "ch1-intro" && <ScenePlayer scene={CH1_INTRO} onDone={() => setPhase("ch1-puzzle")} />}
